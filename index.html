@@ -3,10 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TidyFiles: Bulk Rename PDFs &amp; Photos by Date, Vendor and Amount</title>
-<meta name="description" content="Free bulk file renamer that reads your files. Turns scan_0492.pdf and IMG_8821.jpg into names like 2024-03-14_Acme_249.00.pdf using the date, title and amount inside each file, sorts them into folders, and downloads a ZIP. Private: runs in your browser.">
+<title>Bulk Rename PDFs &amp; Photos by Date and Content | TidyFiles</title>
+<meta name="description" content="Rename scans, invoices, receipts and photos by what&#x27;s inside them: date, company and amount. Sorts them into folders in a ZIP. Free and private.">
 <meta property="og:title" content="TidyFiles: rename files by what's inside them">
 <meta property="og:description" content="Bulk rename PDFs and photos using the date, title and amount inside each file. Private, free, in-browser.">
+<link rel="canonical" href="https://mayurjp.github.io/tidyfiles/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mayurjp.github.io/tidyfiles/">
+<meta property="og:site_name" content="TidyFiles">
+<meta property="og:image" content="https://mayurjp.github.io/tidyfiles/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Files renamed by what is inside them, such as 2024-03-14_Acme-Corp_249.00.pdf">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "TidyFiles", "url": "https://mayurjp.github.io/tidyfiles/", "description": "Rename scans, invoices, receipts and photos by what's inside them: date, company and amount. Sorts them into folders in a ZIP. Free and private.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "Any", "browserRequirements": "Requires JavaScript", "isAccessibleForFree": true, "image": "https://mayurjp.github.io/tidyfiles/og.jpg", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e4002b'/%3E%3Cpath d='M9 7h10l5 5v13H9z' fill='%23fff'/%3E%3Cpath d='M12 17h9M12 21h6' stroke='%23e4002b' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,9 +36,9 @@ a{color:var(--red)}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
 header{border-top:6px solid var(--red);border-bottom:1px solid var(--line)}
 .bar{display:flex;align-items:center;justify-content:space-between;height:60px}
-.brand{font-weight:800;font-stretch:112%;font-size:22px;letter-spacing:-.01em}
+.brand{font-weight:800;font-stretch:112%;font-size:22px;letter-spacing:-.01em;flex:none}
 .brand b{color:var(--red)}
-.priv{font-size:14px;color:var(--muted)}
+.priv{font-size:14px;color:var(--muted);text-align:right;margin-left:16px;line-height:1.3}
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;padding:44px 0 26px;align-items:end}
 h1{font-weight:800;font-stretch:112%;font-size:clamp(34px,5vw,52px);line-height:1.04;margin:0 0 14px;letter-spacing:-.02em}
 .lead{font-size:18px;color:var(--muted);margin:0;max-width:34em}
@@ -69,7 +80,7 @@ td.found b{color:var(--ink);font-weight:600}
 .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
 .wait{color:var(--muted);font-style:italic}
 .empty{color:var(--muted);text-align:center;padding:26px}
-.about{border-top:1px solid var(--line);padding:44px 0 50px}
+.about{border-top:1px solid var(--line);padding-top:44px;padding-bottom:50px}
 .about h2{font-weight:800;font-stretch:112%;font-size:28px;margin:0 0 14px}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:26px;margin-bottom:30px}
 .cols h3{font-size:17px;margin:0 0 6px}
@@ -81,7 +92,11 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.show{opacity:1}
 @media(max-width:900px){.hero{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}}
-@media(max-width:520px){.controls{grid-template-columns:1fr}}
+@media(max-width:520px){.controls{grid-template-columns:1fr}.priv{font-size:12px;max-width:190px}}
+
+.more-tools{margin:12px 0 0;line-height:1.9;text-align:inherit}
+.more-tools a{color:inherit;font-weight:600;text-underline-offset:2px}
+.more-tools span{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -168,7 +183,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);f
   <details><summary>A name looks wrong. What can I do?</summary><p>Click the new name to edit it. Scans with poor quality or unusual layouts may need a quick fix.</p></details>
   <details><summary>Does it change the original files?</summary><p>No. Your originals stay where they are. You get renamed copies in a ZIP.</p></details>
 </section>
-<footer><div class="wrap">TidyFiles · bulk renaming that reads your files · runs entirely in your browser</div></footer>
+<footer><div class="wrap">TidyFiles · bulk renaming that reads your files · runs entirely in your browser<nav class="more-tools" aria-label="More free tools">More free tools: <span><a href="https://mayurjp.github.io/through-ball/">Through Ball</a> · daily football puzzle</span> &nbsp; <span><a href="https://mayurjp.github.io/chalkline/">Chalkline</a> · football tactics board</span> &nbsp; <span><a href="https://mayurjp.github.io/chalkline/lineup/">Lineup maker</a> · starting XI graphics</span> &nbsp; <span><a href="https://mayurjp.github.io/pixelbench/">Pixelbench</a> · sprite and pixel art tools</span> &nbsp; <span><a href="https://mayurjp.github.io/two-paths/">Two Paths</a> · debt vs investing</span> &nbsp; <span><a href="https://mayurjp.github.io/sweepy/">Sweepy</a> · photo declutterer</span></nav></div></footer>
 <div class="toast" id="toast"></div>
 
 <script>
