@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TidyFiles: Bulk Rename PDFs &amp; Photos by Date, Vendor and Amount</title>
+<meta name="description" content="Free bulk file renamer that reads your files. Turns scan_0492.pdf and IMG_8821.jpg into names like 2024-03-14_Acme_249.00.pdf using the date, title and amount inside each file, sorts them into folders, and downloads a ZIP. Private: runs in your browser.">
+<meta property="og:title" content="TidyFiles: rename files by what's inside them">
+<meta property="og:description" content="Bulk rename PDFs and photos using the date, title and amount inside each file. Private, free, in-browser.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e4002b'/%3E%3Cpath d='M9 7h10l5 5v13H9z' fill='%23fff'/%3E%3Cpath d='M12 17h9M12 21h6' stroke='%23e4002b' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#f2f2f2);--muted:light-dark(#5f5f5f,#a5a5a5);
+  --line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f6f6f6,#171717);--red:#e4002b;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--red)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{border-top:6px solid var(--red);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:60px}
+.brand{font-weight:800;font-stretch:112%;font-size:22px;letter-spacing:-.01em}
+.brand b{color:var(--red)}
+.priv{font-size:14px;color:var(--muted)}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;padding:44px 0 26px;align-items:end}
+h1{font-weight:800;font-stretch:112%;font-size:clamp(34px,5vw,52px);line-height:1.04;margin:0 0 14px;letter-spacing:-.02em}
+.lead{font-size:18px;color:var(--muted);margin:0;max-width:34em}
+.example{border-left:4px solid var(--red);padding:6px 0 6px 18px;font-variant-numeric:tabular-nums}
+.example div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.4fr);gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line);font-size:15px}
+.example s{color:var(--muted);text-decoration:none}
+.example i{color:var(--red);font-style:normal;font-weight:700}
+.example b{overflow-wrap:anywhere}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:30px 20px;text-align:center;margin:8px 0 24px;cursor:pointer}
+.drop strong{display:block;font-size:20px;font-weight:700;margin-bottom:4px}
+.drop span{color:var(--muted)}
+body.dragging .drop{border-color:var(--red);background:color-mix(in srgb,var(--red) 5%,transparent)}
+.controls{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:14px;align-items:end;padding:18px 0;border-top:3px solid var(--ink)}
+.controls label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.controls input[type=text],.controls select{border:1px solid var(--line);border-radius:8px;padding:10px 11px;background:var(--bg);min-height:44px;font-size:16px;font-weight:400}
+.tokens{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tokens button{cursor:pointer;border:1px solid var(--line);background:var(--soft);border-radius:20px;padding:4px 10px;font-size:13px;font-family:ui-monospace,Consolas,monospace}
+.tokens button:hover{border-color:var(--red)}
+.opts{display:flex;gap:22px;flex-wrap:wrap;padding:0 0 16px;font-size:15px}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=checkbox]{accent-color:var(--red);width:17px;height:17px}
+.btn{cursor:pointer;border:1px solid var(--ink);background:var(--bg);border-radius:8px;padding:11px 18px;font-weight:700;min-height:44px}
+.btn.primary{background:var(--red);border-color:var(--red);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.status{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}
+.status .grow{flex:1}
+.status small{color:var(--muted);font-size:14px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;font-size:13px;color:var(--muted);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--ink);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.orig{color:var(--muted);overflow-wrap:anywhere;max-width:240px}
+td.new input{width:100%;min-width:220px;border:1px solid transparent;border-radius:6px;padding:6px 8px;background:transparent;font-weight:600;font-size:14.5px}
+td.new input:hover,td.new input:focus{border-color:var(--line);background:var(--soft)}
+td.folder{white-space:nowrap}
+td.found{color:var(--muted);font-size:13px}
+td.found b{color:var(--ink);font-weight:600}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:12px;background:var(--soft);border:1px solid var(--line)}
+.wait{color:var(--muted);font-style:italic}
+.empty{color:var(--muted);text-align:center;padding:26px}
+.about{border-top:1px solid var(--line);padding:44px 0 50px}
+.about h2{font-weight:800;font-stretch:112%;font-size:28px;margin:0 0 14px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:26px;margin-bottom:30px}
+.cols h3{font-size:17px;margin:0 0 6px}
+.cols p{margin:0;color:var(--muted)}
+details{border-top:1px solid var(--line);padding:12px 0;max-width:780px}
+summary{cursor:pointer;font-weight:700}
+details p{color:var(--muted);margin:8px 0 0}
+footer{border-top:1px solid var(--line);padding:20px 0 34px;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.controls{grid-template-columns:1fr 1fr}.controls label:first-child{grid-column:1/-1}}
+@media(max-width:520px){.controls{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><div class="brand">Tidy<b>Files</b></div><div class="priv">Files are read on your device, never uploaded</div></div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <h1>Rename a pile of files by what's inside them</h1>
+      <p class="lead">Drop in scans, invoices, receipts and photos. TidyFiles reads the date, title and amount inside each one, gives it a clear name, sorts it into folders, and hands you a tidy ZIP.</p>
+    </div>
+    <div class="example" aria-label="Example renames">
+      <div><s>scan_0492.pdf</s><i>→</i><b>2024-03-14_Acme-Corp_249.00.pdf</b></div>
+      <div><s>IMG_8821.jpg</s><i>→</i><b>2023-08-02_18-41-07.jpg</b></div>
+      <div><s>document(3).pdf</s><i>→</i><b>2024-01-01_Northwind-Bank_1845.50.pdf</b></div>
+    </div>
+  </section>
+
+  <div class="drop" id="drop" role="button" tabindex="0">
+    <strong>Drop files here, or click to choose</strong>
+    <span>PDFs, photos and scans. Up to 200 files at a time.</span>
+    <input type="file" id="files" multiple hidden>
+  </div>
+
+  <section class="controls">
+    <label>Name pattern
+      <input type="text" id="pattern" value="{date}_{title}_{amount}" spellcheck="false">
+      <div class="tokens" id="tokens"></div>
+    </label>
+    <label>Date format
+      <select id="dateFmt">
+        <option value="YYYY-MM-DD">2024-03-14</option>
+        <option value="DD-MM-YYYY">14-03-2024</option>
+        <option value="MM-DD-YYYY">03-14-2024</option>
+        <option value="YYYYMMDD">20240314</option>
+      </select>
+    </label>
+    <label>Dates like 03/04/2024 mean
+      <select id="dayFirst">
+        <option value="dmy">3 April (day first)</option>
+        <option value="mdy">March 4 (month first)</option>
+      </select>
+    </label>
+    <label>Sort into folders
+      <select id="folders">
+        <option value="category">By type (Invoices, Receipts…)</option>
+        <option value="year">By year</option>
+        <option value="month">By year and month</option>
+        <option value="none">No folders</option>
+      </select>
+    </label>
+  </section>
+  <div class="opts">
+    <label><input type="checkbox" id="ocr">Read text in images and scans (slower, downloads a text-recognition engine once)</label>
+    <label><input type="checkbox" id="lower">Lowercase names</label>
+  </div>
+
+  <div class="status">
+    <strong id="count">No files yet</strong>
+    <small id="progress"></small>
+    <span class="grow"></span>
+    <button class="btn" id="btnClear">Clear</button>
+    <button class="btn primary" id="btnZip">Download renamed files (ZIP)</button>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Original</th><th>New name</th><th>Folder</th><th>Found inside</th></tr></thead>
+      <tbody id="rows"><tr><td colspan="4" class="empty">Your files will appear here with their new names.</td></tr></tbody>
+    </table>
+  </div>
+</main>
+
+<section class="about wrap">
+  <h2>How it works</h2>
+  <div class="cols">
+    <div><h3>Reads PDFs</h3><p>Text in a PDF's first page gives the document date, a title such as the company name, and the total amount.</p></div>
+    <div><h3>Reads photos</h3><p>Photos keep the moment they were taken inside the file. TidyFiles uses it, so camera names like IMG_8821 become a timestamp.</p></div>
+    <div><h3>Reads scans (optional)</h3><p>Turn on text reading to recognize printed text in scanned receipts and screenshots. It runs on your device.</p></div>
+    <div><h3>You stay in control</h3><p>Every new name is editable before you download. Clashing names get a number added automatically.</p></div>
+  </div>
+  <h2>Questions</h2>
+  <details><summary>Are my files uploaded?</summary><p>No. Files are read and renamed inside your browser. Only the optional text-recognition engine is downloaded, once, from a public code server, and your files never leave your device.</p></details>
+  <details><summary>What do the pattern tokens mean?</summary><p>{date} is the document or photo date, {title} the first meaningful line (often the company name), {amount} the total, {type} the kind of document, {original} the old name and {n} a running number. Anything else you type is kept as written.</p></details>
+  <details><summary>A name looks wrong. What can I do?</summary><p>Click the new name to edit it. Scans with poor quality or unusual layouts may need a quick fix.</p></details>
+  <details><summary>Does it change the original files?</summary><p>No. Your originals stay where they are. You get renamed copies in a ZIP.</p></details>
+</section>
+<footer><div class="wrap">TidyFiles · bulk renaming that reads your files · runs entirely in your browser</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const TYPES = [
+  ['Invoices', /\binvoice\b|\btax invoice\b|\bbill to\b|\brechnung\b|\bfactura\b/i],
+  ['Receipts', /\breceipt\b|\bthank you for (your )?(purchase|shopping)\b|\bcashier\b|\bchange due\b/i],
+  ['Statements', /\bstatement\b|\bopening balance\b|\bclosing balance\b|\baccount summary\b/i],
+  ['Payslips', /\bpay ?slip\b|\bsalary\b|\bnet pay\b|\bgross pay\b|\bearnings\b/i],
+  ['Contracts', /\bagreement\b|\bcontract\b|\bterms and conditions\b|\bhereby\b/i],
+  ['Tickets', /\bboarding pass\b|\bticket\b|\bitinerary\b|\bbooking reference\b|\bpnr\b/i],
+  ['Tax', /\btax return\b|\bform 1040\b|\bw-2\b|\bform 16\b|\bitr\b/i],
+  ['Quotes', /\bquotation\b|\bquote\b|\bestimate\b/i],
+  ['Resumes', /\bresume\b|\bcurriculum vitae\b|\bwork experience\b/i]
+];
+let files = [], seq = 0;
+
+let tt;
+function toast(m, ms = 2800) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms); }
+$('dayFirst').value = /^en-(US|PH)$/i.test(navigator.language) ? 'mdy' : 'dmy';
+
+/* ---------- lazy libraries ---------- */
+const scripts = {};
+function loadScript(src) {
+  return scripts[src] ||= new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Could not load ' + src)); document.head.append(s);
+  });
+}
+async function pdfText(file) {
+  await loadScript(PDFJS + 'pdf.min.js');
+  pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const page = await doc.getPage(1), tc = await page.getTextContent();
+  const rows = new Map();
+  for (const it of tc.items) {
+    if (!it.str || !it.str.trim()) continue;
+    const y = Math.round(it.transform[5] / 3) * 3;
+    if (!rows.has(y)) rows.set(y, []);
+    rows.get(y).push({ x: it.transform[4], s: it.str });
+  }
+  const text = [...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map(p => p.s).join(' ').replace(/\s+/g, ' ').trim()).join('\n');
+  doc.destroy();
+  return text;
+}
+let ocrWorker = null;
+async function ocrText(file) {
+  await loadScript(TESS);
+  if (!ocrWorker) ocrWorker = await Tesseract.createWorker('eng');
+  const { data } = await ocrWorker.recognize(file);
+  return data.text || '';
+}
+
+/* ---------- photo date (EXIF) ---------- */
+async function exifDate(file) {
+  if (!/jpe?g$/i.test(file.name) && file.type !== 'image/jpeg') return null;
+  const v = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+  if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
+  let o = 2;
+  while (o + 4 < v.byteLength) {
+    const marker = v.getUint16(o), len = v.getUint16(o + 2);
+    if (marker === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) {
+      const t = o + 10, le = v.getUint16(t) === 0x4949;
+      const u16 = p => v.getUint16(p, le), u32 = p => v.getUint32(p, le);
+      const readAscii = (p, n) => { let s = ''; for (let i = 0; i < n && p + i < v.byteLength; i++) { const c = v.getUint8(p + i); if (!c) break; s += String.fromCharCode(c); } return s; };
+      const findTag = (ifd, tag) => {
+        if (t + ifd + 2 > v.byteLength) return null;
+        const n = u16(t + ifd);
+        for (let i = 0; i < n; i++) {
+          const e = t + ifd + 2 + i * 12; if (e + 12 > v.byteLength) return null;
+          if (u16(e) === tag) return { type: u16(e + 2), count: u32(e + 4), value: u32(e + 8), at: e + 8 };
+        }
+        return null;
+      };
+      const ifd0 = u32(t + 4);
+      const exifPtr = findTag(ifd0, 0x8769);
+      let d = exifPtr && findTag(exifPtr.value, 0x9003);
+      d = d || findTag(ifd0, 0x0132);
+      if (!d) return null;
+      const s = readAscii(t + d.value, 19), m = s.match(/^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+      return m ? { y: +m[1], mo: +m[2], d: +m[3], hh: m[4], mm: m[5], ss: m[6] } : null;
+    }
+    if ((marker & 0xFF00) !== 0xFF00) break;
+    o += 2 + len;
+  }
+  return null;
+}
+
+/* ---------- reading text ---------- */
+function findDate(text, dayFirst) {
+  const ok = (y, m, d) => y >= 1990 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31;
+  let m;
+  const iso = /\b(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})\b/g;
+  const num = /\b(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})\b/g;
+  const named1 = /\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b/gi;
+  const named2 = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/gi;
+  const found = [];
+  while ((m = iso.exec(text))) if (ok(+m[1], +m[2], +m[3])) found.push({ i: m.index, y: +m[1], mo: +m[2], d: +m[3] });
+  while ((m = named1.exec(text))) { const mo = MONTHS.indexOf(m[2].toLowerCase()) + 1; if (ok(+m[3], mo, +m[1])) found.push({ i: m.index, y: +m[3], mo, d: +m[1] }); }
+  while ((m = named2.exec(text))) { const mo = MONTHS.indexOf(m[1].toLowerCase()) + 1; if (ok(+m[3], mo, +m[2])) found.push({ i: m.index, y: +m[3], mo, d: +m[2] }); }
+  while ((m = num.exec(text))) {
+    let a = +m[1], b = +m[2], y = +m[3]; if (y < 100) y += 2000;
+    let d = dayFirst ? a : b, mo = dayFirst ? b : a;
+    if (mo > 12 && d <= 12) [d, mo] = [mo, d];
+    if (ok(y, mo, d)) found.push({ i: m.index, y, mo, d });
+  }
+  if (!found.length) return null;
+  // Prefer a date on a line that mentions "date", otherwise the first one in the document.
+  const labelled = found.find(f => /date|dated|issued|invoice/i.test(text.slice(Math.max(0, f.i - 40), f.i)));
+  return labelled || found.sort((p, q) => p.i - q.i)[0];
+}
+function findAmount(text) {
+  const money = /(?:[$€£₹¥]|\b(?:usd|eur|gbp|inr|rs\.?))?\s?(\d{1,3}(?:[,\s]\d{3})*(?:[.,]\d{2})|\d+[.,]\d{2})\b/gi;
+  const parse = s => { s = s.replace(/\s/g, ''); if (/,\d{2}$/.test(s) && !/\.\d{2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); return parseFloat(s); };
+  const lines = text.split('\n');
+  for (const re of [/grand total|total due|amount due|balance due|total amount|amount payable|net pay/i, /\btotal\b/i]) {
+    for (const line of [...lines].reverse()) {
+      if (!re.test(line) || /subtotal|sub-total/i.test(line) && re.source === '\\btotal\\b') continue;
+      const nums = [...line.matchAll(money)].map(x => parse(x[1])).filter(n => n > 0);
+      if (nums.length) return Math.max(...nums);
+    }
+  }
+  const all = [...text.matchAll(money)].map(x => parse(x[1])).filter(n => n > 0 && n < 1e7);
+  return all.length ? Math.max(...all) : null;
+}
+function findTitle(text) {
+  for (const raw of text.split('\n').slice(0, 15)) {
+    const line = raw.replace(/[|_*#•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const letters = (line.match(/[a-zA-Z\u00C0-\u024F]/g) || []).length;
+    if (letters < 3 || line.length > 60) continue;
+    if (/^(page \d|invoice|receipt|tax invoice|statement|date|bill to|ship to|original|copy)\b/i.test(line)) continue;
+    if (/^[\d\s\W]+$/.test(line) || /@|www\.|https?:/i.test(line)) continue;
+    return line.slice(0, 40);
+  }
+  return null;
+}
+const findType = text => (TYPES.find(([, re]) => re.test(text)) || [null])[0];
+
+async function readFile(f) {
+  f.status = 'reading'; render();
+  try {
+    const isPdf = /\.pdf$/i.test(f.file.name) || f.file.type === 'application/pdf';
+    const isImg = /^image\//.test(f.file.type) || /\.(jpe?g|png|webp|heic|tiff?|bmp|gif)$/i.test(f.file.name);
+    if (isImg) f.exif = await exifDate(f.file).catch(() => null);
+    if (isPdf) f.text = await pdfText(f.file);
+    else if (isImg && $('ocr').checked && !/heic/i.test(f.file.name)) f.text = await ocrText(f.file);
+    else f.text = '';
+    if (isImg && !f.text.trim()) f.kind = 'Photos';
+    f.status = 'done';
+  } catch (e) {
+    f.text = ''; f.status = 'done'; f.note = 'Could not read the contents';
+  }
+  analyze(f); render();
+}
+function analyze(f) {
+  const t = f.text || '', dayFirst = $('dayFirst').value === 'dmy';
+  f.date = findDate(t, dayFirst);
+  f.dateSource = f.date ? 'document' : null;
+  if (!f.date && f.exif) { f.date = f.exif; f.dateSource = 'photo'; }
+  if (!f.date) { const d = new Date(f.file.lastModified); f.date = { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate() }; f.dateSource = 'file'; }
+  f.title = t ? findTitle(t) : null;
+  f.amount = t ? findAmount(t) : null;
+  f.type = (t && findType(t)) || f.kind || (t ? 'Documents' : 'Other');
+}
+
+/* ---------- naming ---------- */
+const pad = n => String(n).padStart(2, '0');
+function fmtDate(d) {
+  const y = d.y, m = pad(d.mo), dd = pad(d.d);
+  return { 'YYYY-MM-DD': `${y}-${m}-${dd}`, 'DD-MM-YYYY': `${dd}-${m}-${y}`, 'MM-DD-YYYY': `${m}-${dd}-${y}`, 'YYYYMMDD': `${y}${m}${dd}` }[$('dateFmt').value];
+}
+const clean = s => String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/[^\w.\- ]+/g, ' ').trim().replace(/\s+/g, '-');
+function buildName(f, n) {
+  const ext = (f.file.name.match(/\.[^.]+$/) || [''])[0].toLowerCase();
+  const orig = f.file.name.replace(/\.[^.]+$/, '');
+  let date = fmtDate(f.date);
+  if (f.dateSource === 'photo' && f.date.hh) date += `_${f.date.hh}-${f.date.mm}-${f.date.ss}`;
+  const values = { date, title: clean(f.title), amount: f.amount != null ? f.amount.toFixed(2) : '', type: clean(f.type), original: clean(orig), n: String(n).padStart(3, '0') };
+  let name = $('pattern').value.replace(/\{(\w+)\}/g, (m, k) => k in values ? values[k] : m);
+  name = name.replace(/[\\/:*?"<>|]+/g, '-').replace(/([_\-. ])[_\-. ]+/g, '$1').replace(/^[_\-. ]+|[_\-. ]+$/g, '');
+  if (!name) name = clean(orig) || 'file';
+  if ($('lower').checked) name = name.toLowerCase();
+  return name.slice(0, 120) + ext;
+}
+function folderFor(f) {
+  const mode = $('folders').value;
+  if (mode === 'none') return '';
+  if (mode === 'year') return String(f.date.y);
+  if (mode === 'month') return `${f.date.y}/${pad(f.date.mo)}`;
+  return f.type;
+}
+function computeNames() {
+  const used = new Set();
+  files.forEach((f, i) => {
+    if (f.status !== 'done') return;
+    const folder = folderFor(f);
+    let base = f.custom || buildName(f, i + 1), name = base, k = 2;
+    while (used.has((folder + '/' + name).toLowerCase())) name = base.replace(/(\.[^.]+)?$/, m => `-${k++}${m}`);
+    used.add((folder + '/' + name).toLowerCase());
+    f.newName = name; f.folder = folder;
+  });
+}
+
+/* ---------- table ---------- */
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let renderQueued = false;
+function render() {
+  if (renderQueued) return; renderQueued = true;
+  requestAnimationFrame(() => {
+    renderQueued = false;
+    computeNames();
+    const done = files.filter(f => f.status === 'done').length;
+    $('count').textContent = files.length ? `${files.length} file${files.length === 1 ? '' : 's'}` : 'No files yet';
+    $('progress').textContent = files.length && done < files.length ? `Reading ${done + 1} of ${files.length}…` : files.length ? 'All files read. Edit any name before downloading.' : '';
+    $('btnZip').disabled = !done;
+    if (!files.length) { $('rows').innerHTML = '<tr><td colspan="4" class="empty">Your files will appear here with their new names.</td></tr>'; return; }
+    const focused = document.activeElement && document.activeElement.dataset.id;
+    $('rows').innerHTML = files.map(f => {
+      if (f.status !== 'done') return `<tr><td class="orig">${esc(f.file.name)}</td><td class="wait" colspan="3">${f.status === 'reading' ? 'Reading…' : 'Waiting…'}</td></tr>`;
+      const bits = [];
+      bits.push(`<b>${esc(fmtDate(f.date))}</b> (${{ document: 'from document', photo: 'when taken', file: 'file date' }[f.dateSource]})`);
+      if (f.title) bits.push(`title <b>${esc(f.title)}</b>`);
+      if (f.amount != null) bits.push(`amount <b>${esc(f.amount.toFixed(2))}</b>`);
+      if (f.note) bits.push(esc(f.note));
+      return `<tr><td class="orig">${esc(f.file.name)}</td>
+        <td class="new"><input data-id="${f.id}" value="${esc(f.newName)}" aria-label="New name for ${esc(f.file.name)}"></td>
+        <td class="folder">${f.folder ? `<span class="tag">${esc(f.folder)}</span>` : '—'}</td>
+        <td class="found">${bits.join(' · ')}</td></tr>`;
+    }).join('');
+    if (focused) { const el = document.querySelector(`input[data-id="${focused}"]`); if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }
+  });
+}
+$('rows').addEventListener('change', e => {
+  const id = e.target.dataset.id; if (!id) return;
+  const f = files.find(x => String(x.id) === id); if (!f) return;
+  let v = e.target.value.trim().replace(/[\\/:*?"<>|]+/g, '-');
+  const ext = (f.file.name.match(/\.[^.]+$/) || [''])[0];
+  if (v && ext && !v.toLowerCase().endsWith(ext.toLowerCase())) v += ext.toLowerCase();
+  f.custom = v || null; render();
+});
+
+/* ---------- adding files ---------- */
+let busy = false;
+async function processQueue() {
+  if (busy) return; busy = true;
+  while (true) {
+    const next = files.find(f => f.status === 'waiting');
+    if (!next) break;
+    await readFile(next);
+  }
+  busy = false;
+}
+function addFiles(list) {
+  const arr = [...list].filter(f => f.size > 0);
+  if (!arr.length) return;
+  const room = 200 - files.length;
+  if (room <= 0) return toast('200 files is the limit for one batch. Download these first, then clear.');
+  if (arr.length > room) toast(`Only the first ${room} files were added (200 per batch).`);
+  for (const file of arr.slice(0, room)) files.push({ id: ++seq, file, status: 'waiting' });
+  render(); processQueue();
+}
+$('drop').addEventListener('click', () => $('files').click());
+$('drop').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('files').click(); } });
+$('files').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
+let dragDepth = 0;
+addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; document.body.classList.add('dragging'); });
+addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; document.body.classList.remove('dragging'); } });
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); dragDepth = 0; document.body.classList.remove('dragging'); addFiles(e.dataTransfer?.files || []); });
+
+$('tokens').innerHTML = ['{date}', '{title}', '{amount}', '{type}', '{original}', '{n}'].map(t => `<button type="button" data-t="${t}">${t}</button>`).join('');
+$('tokens').addEventListener('click', e => {
+  const t = e.target.dataset.t; if (!t) return;
+  const p = $('pattern'), s = p.selectionStart ?? p.value.length;
+  const before = p.value.slice(0, s), sep = before && !/[_\-. ]$/.test(before) ? '_' : '';
+  p.value = before + sep + t + p.value.slice(p.selectionEnd ?? s);
+  p.focus(); files.forEach(f => f.custom = null); render();
+});
+$('pattern').addEventListener('input', () => { files.forEach(f => f.custom = null); render(); });
+for (const id of ['dateFmt', 'folders', 'lower']) $(id).addEventListener('change', () => { if (id !== 'folders') files.forEach(f => f.custom = null); render(); });
+$('dayFirst').addEventListener('change', () => { files.forEach(f => { if (f.status === 'done') analyze(f); f.custom = null; }); render(); });
+$('ocr').addEventListener('change', e => {
+  if (!e.target.checked) return;
+  const redo = files.filter(f => f.status === 'done' && f.kind === 'Photos');
+  if (redo.length) { redo.forEach(f => { f.status = 'waiting'; f.kind = null; f.custom = null; }); toast(`Reading text in ${redo.length} image${redo.length === 1 ? '' : 's'}. The first one takes a moment.`); render(); processQueue(); }
+});
+$('btnClear').addEventListener('click', () => { files = []; render(); });
+
+/* ---------- ZIP ---------- */
+const CRC_TABLE = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8, c = 0xFFFFFFFF) { for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 255] ^ (c >>> 8); return c; }
+async function fileCrc(file) { let c = 0xFFFFFFFF; const r = file.stream().getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; c = crc32(value, c); } return (c ^ 0xFFFFFFFF) >>> 0; }
+$('btnZip').addEventListener('click', async () => {
+  const list = files.filter(f => f.status === 'done');
+  if (!list.length) return;
+  if (list.reduce((s, f) => s + f.file.size, 0) > 3.9e9) return toast('That is more than 4 GB. Split it into smaller batches.');
+  const btn = $('btnZip'); btn.disabled = true;
+  try {
+    computeNames();
+    const enc = new TextEncoder(), parts = [], central = []; let offset = 0;
+    const now = new Date(), dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    for (let i = 0; i < list.length; i++) {
+      btn.textContent = `Packing ${i + 1} of ${list.length}…`;
+      const f = list[i], name = enc.encode((f.folder ? f.folder + '/' : '') + f.newName), crc = await fileCrc(f.file), size = f.file.size;
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+      lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
+      lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+      parts.push(lh.buffer, name, f.file);
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+      ch.setUint16(12, dosTime, true); ch.setUint16(14, dosDate, true); ch.setUint32(16, crc, true);
+      ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+      central.push(ch.buffer, name);
+      offset += 30 + name.length + size;
+    }
+    const cd = central.reduce((s, a) => s + a.byteLength, 0), end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, list.length, true); end.setUint16(10, list.length, true);
+    end.setUint32(12, cd, true); end.setUint32(16, offset, true);
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([...parts, ...central, end.buffer], { type: 'application/zip' }));
+    a.download = 'tidyfiles-renamed.zip'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+  } catch (e) { toast('Could not build the ZIP: ' + e.message); }
+  finally { btn.disabled = false; btn.textContent = 'Download renamed files (ZIP)'; }
+});
+render();
+}
+</script>
+</body>
+</html>
